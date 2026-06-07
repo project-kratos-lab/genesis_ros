@@ -49,21 +49,33 @@ class CameraSensor(BaseSensor):
                 if cam._attached_link is None:
                     cam.attach(link, T)
                 cam.move_to_attach()
+
+                req_rgb = "rgb" in camera_types
+                req_depth = "depth" in camera_types
+                req_seg = "segmentation" in camera_types
+                req_normal = "normal" in camera_types
+
+                render_results = cam.render(
+                    rgb=req_rgb,
+                    depth=req_depth,
+                    segmentation=req_seg,
+                    normal=req_normal,
+                )
+
                 for image_publisher, render_type_str in zip(
                     image_publishers, camera_types
                 ):
                     msg = Image()
                     if render_type_str == "rgb":
-                        rendered_image = cam.render(rgb=True)
-                        rendered_image_idx = 0
+                        rendered_image = render_results[0]
+                        if rendered_image is None:
+                            continue
                         if add_noise:
                             rendered_image = add_sensor_noise(
-                                rendered_image[rendered_image_idx],
+                                rendered_image,
                                 noise_mean,
                                 noise_std,
                             )
-                        else:
-                            rendered_image = rendered_image[rendered_image_idx]
                         msg = self.bridge.cv2_to_imgmsg(rendered_image, encoding="rgb8")
                         msg.header.frame_id = frame_id
                         msg.header.stamp = get_current_timestamp(
@@ -71,16 +83,15 @@ class CameraSensor(BaseSensor):
                         )
                         image_publisher.publish(msg)
                     elif render_type_str == "depth":
-                        rendered_image = cam.render(rgb=False, depth=True)
-                        rendered_image_idx = 1
+                        rendered_image = render_results[1]
+                        if rendered_image is None:
+                            continue
                         if add_noise:
                             rendered_image = add_sensor_noise(
-                                rendered_image[rendered_image_idx],
+                                rendered_image,
                                 noise_mean,
                                 noise_std,
                             )
-                        else:
-                            rendered_image = rendered_image[rendered_image_idx]
                         msg = self.bridge.cv2_to_imgmsg(
                             rendered_image, encoding="32FC1"
                         )
@@ -90,17 +101,15 @@ class CameraSensor(BaseSensor):
                         )
                         image_publisher.publish(msg)
                     elif render_type_str == "segmentation":
-                        rendered_image = cam.render(rgb=False, segmentation=True)
-                        rendered_image_idx = 2
+                        rendered_image = render_results[2]
+                        if rendered_image is None:
+                            continue
+                        rendered_image = rendered_image.astype(np.int16)
                         if add_noise:
                             rendered_image = add_sensor_noise(
-                                rendered_image[rendered_image_idx].astype(np.int16),
+                                rendered_image,
                                 noise_mean,
                                 noise_std,
-                            )
-                        else:
-                            rendered_image = rendered_image[rendered_image_idx].astype(
-                                np.int16
                             )
                         msg = self.bridge.cv2_to_imgmsg(
                             rendered_image, encoding="16SC1"
@@ -111,16 +120,15 @@ class CameraSensor(BaseSensor):
                         )
                         image_publisher.publish(msg)
                     elif render_type_str == "normal":
-                        rendered_image = cam.render(rgb=False, normal=True)
-                        rendered_image_idx = 3
+                        rendered_image = render_results[3]
+                        if rendered_image is None:
+                            continue
                         if add_noise:
                             rendered_image = add_sensor_noise(
-                                rendered_image[rendered_image_idx],
+                                rendered_image,
                                 noise_mean,
                                 noise_std,
                             )
-                        else:
-                            rendered_image = rendered_image[rendered_image_idx]
                         msg = self.bridge.cv2_to_imgmsg(rendered_image, encoding="rgb8")
                         msg.header.frame_id = frame_id
                         msg.header.stamp = get_current_timestamp(

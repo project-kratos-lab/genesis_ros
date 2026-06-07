@@ -72,6 +72,9 @@ def raycaster_to_laser_scan_msg(
     else:
         data = raycaster.read()[1][0].detach().cpu().numpy()
 
+    if len(data.shape) > 1:
+        data = data[0]
+
     msg = LaserScan()
     msg.angle_min = np.deg2rad(angle_min)
     msg.angle_max = np.deg2rad(angle_max)
@@ -79,8 +82,16 @@ def raycaster_to_laser_scan_msg(
     msg.range_max = far
     msg.angle_increment = (abs(msg.angle_max) + abs(msg.angle_min)) / resolution
 
-    ranges = data.squeeze(1).tolist()
-    msg.ranges = ranges
+    ranges = data.squeeze().tolist()
+    cleaned_ranges = []
+    for v in ranges:
+        if np.isnan(v) or np.isinf(v) or v > far:
+            cleaned_ranges.append(float(far))
+        elif v < near:
+            cleaned_ranges.append(float(near))
+        else:
+            cleaned_ranges.append(float(v))
+    msg.ranges = cleaned_ranges
     if stamp is not None:
         msg.header.stamp = stamp
     if frame_id is not None:
