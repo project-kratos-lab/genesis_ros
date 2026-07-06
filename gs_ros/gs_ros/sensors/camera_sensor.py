@@ -76,6 +76,9 @@ class CameraSensor(BaseSensor):
                                 noise_mean,
                                 noise_std,
                             )
+                        # Strip alpha channel if present (e.g. when 3D acceleration is enabled)
+                        if rendered_image.ndim == 3 and rendered_image.shape[2] == 4:
+                            rendered_image = rendered_image[:, :, :3]
                         msg = self.bridge.cv2_to_imgmsg(rendered_image, encoding="rgb8")
                         msg.header.frame_id = frame_id
                         msg.header.stamp = get_current_timestamp(
@@ -129,6 +132,9 @@ class CameraSensor(BaseSensor):
                                 noise_mean,
                                 noise_std,
                             )
+                        # Strip alpha channel if present (e.g. when 3D acceleration is enabled)
+                        if rendered_image.ndim == 3 and rendered_image.shape[2] == 4:
+                            rendered_image = rendered_image[:, :, :3]
                         msg = self.bridge.cv2_to_imgmsg(rendered_image, encoding="rgb8")
                         msg.header.frame_id = frame_id
                         msg.header.stamp = get_current_timestamp(
